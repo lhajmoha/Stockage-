@@ -128,6 +128,11 @@
     th, td { padding: 9px 8px; border-bottom: 1px solid #334155; text-align: right; vertical-align: middle; font-size: 13px; }
     .status { margin-top: 8px; color: #93c5fd; font-size: 13px; min-height: 18px; }
     .head-flex { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+    .log-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .log-item {
+      padding: 8px 10px; border-radius: 8px; background: #0f172a;
+      border: 1px solid #334155; font-size: 12px; color: #cbd5e1;
+    }
 
     @media (max-width: 640px) {
       body { padding: 10px; }
@@ -184,7 +189,7 @@
 
       <div class="hero-side">
         <div id="liveClock" class="live-clock">--/--/---- --:--:--</div>
-        <div id="syncPill" class="sync-pill">Firebase Sync</div>
+        <div id="syncPill" class="sync-pill">RTDB Sync</div>
         <div class="custom-logo-box" id="customLogoBox" title="DROGUERIE SAFI SUD">
           <img src="logo.png" alt="DROGUERIE SAFI SUD Logo" onerror="document.getElementById('customLogoBox').style.display='none';" />
         </div>
@@ -273,17 +278,23 @@
         </table>
       </div>
     </div>
+
+    <div class="card">
+      <h3>آخر الحركات — Historique</h3>
+      <div id="historyList" class="log-list"></div>
+    </div>
   </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getFirestore, doc, setDoc, onSnapshot, serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+      getDatabase, ref, set, onValue, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBQzhB9wC0fCvheDTAuz1sjZtN2YUNY6zM",
       authDomain: "stok-84fa0.firebaseapp.com",
+      databaseURL: "https://stok-84fa0-default-rtdb.firebaseio.com/",
       projectId: "stok-84fa0",
       storageBucket: "stok-84fa0.firebasestorage.app",
       messagingSenderId: "712449027534",
@@ -293,8 +304,8 @@
 
     const ACCESS_CODE = "8080@";
     const AUTH_KEY = "dss_stock_auth_v1";
-    const LOCAL_CACHE_KEY = "vocal_stock_app_v4";
-    const DOC_REF_PATH = ["droguerie_safi_sud", "main_stock"];
+    const LOCAL_CACHE_KEY = "vocal_stock_app_rtdb_v1";
+    const DB_PATH = "droguerie_safi_sud/main_stock";
 
     const CATEGORIES = [
       "الكهرباء | Électricité", "الماء | Eau", "Sanitaire",
@@ -312,6 +323,7 @@
     const syncPill = document.getElementById("syncPill");
     const statusEl = document.getElementById("status");
     const stockBody = document.getElementById("stockBody");
+    const historyList = document.getElementById("historyList");
     const filterCategory = document.getElementById("filterCategory");
     const actorSelect = document.getElementById("actorSelect");
     const micBtn = document.getElementById("micBtn");
@@ -352,12 +364,12 @@
     if (!Array.isArray(state.logs)) state.logs = [];
 
     const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
-    const stockDocRef = doc(db, DOC_REF_PATH[0], DOC_REF_PATH[1]);
+    const db = getDatabase(app);
+    const stockRef = ref(db, DB_PATH);
 
-    onSnapshot(stockDocRef, (snap) => {
+    onValue(stockRef, (snap) => {
       if (snap.exists()) {
-        const remote = snap.data() || {};
+        const remote = snap.val() || {};
         state.stock = remote.stock && typeof remote.stock === "object" ? remote.stock : {};
         state.logs = Array.isArray(remote.logs) ? remote.logs : [];
         localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(state));
@@ -365,10 +377,11 @@
         syncPill.textContent = "متصل ومباشر";
       } else {
         syncPill.textContent = "جاهز للتسجيل";
+        render();
       }
     }, (err) => {
       syncPill.textContent = "خطأ اتصال";
-      statusEl.textContent = "Firestore error: " + (err?.code || err?.message || "تحقق من Firestore Database و Rules");
+      statusEl.textContent = "RTDB error: " + (err?.message || "تحقق من قواعد Realtime Database");
     });
 
     function nowStr() {
@@ -377,21 +390,21 @@
     function esc(s) {
       return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
     }
-    function makeKey(category, name) {
-      return `${category}::${name}`;
+    function sanitizeKey(category, name) {
+      return encodeURIComponent(`${category}__${name}`).replace(/\./g, "%2E");
     }
 
     async function persistState() {
       localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(state));
       render();
       try {
-        await setDoc(stockDocRef, {
+        await set(stockRef, {
           stock: state.stock,
           logs: state.logs.slice(0, 120),
           updatedAt: serverTimestamp()
-        }, { merge: true });
+        });
       } catch (err) {
-        statusEl.textContent = "ما قدرش يحفظ فـ Firebase: " + (err?.code || err?.message || "تحقق من Rules");
+        statusEl.textContent = "ما قدرش يحفظ فـ RTDB: " + (err?.message || "تحقق من Règles");
       }
     }
 
@@ -417,7 +430,7 @@
       const actor = actorSelect.value;
       if (!name) return;
 
-      const key = makeKey(cat, name);
+      const key = sanitizeKey(cat, name);
       const current = state.stock[key]?.qty || 0;
       const next = action === "in" ? current + (amount || 1) : Math.max(0, current - (amount || 1));
 
@@ -467,9 +480,9 @@
 
     function render() {
       const selectedFilter = filterCategory.value;
-      const entries = Object.entries(state.stock)
-        .filter(([, info]) => selectedFilter === "ALL" || info.category === selectedFilter)
-        .sort((a, b) => a[1].category.localeCompare(b[1].category) || a[1].name.localeCompare(b[1].name));
+      const entries = Object.entries(state.stock || {})
+        .filter(([, info]) => info && (selectedFilter === "ALL" || info.category === selectedFilter))
+        .sort((a, b) => String(a[1].category).localeCompare(String(b[1].category)) || String(a[1].name).localeCompare(String(b[1].name)));
 
       stockBody.innerHTML = entries.map(([key, info]) => {
         const enc = encodeURIComponent(key);
@@ -485,11 +498,17 @@
                 <button class="mini ghost" onclick="stepQty('${enc}', 1)">+</button>
               </div>
             </td>
-            <td>${esc(info.updatedAt)}${byTag}</td>
+            <td>${esc(info.updatedAt || "")}${byTag}</td>
             <td><button class="mini del" onclick="removeItem('${enc}')">حذف</button></td>
           </tr>
         `;
       }).join("") || `<tr><td colspan="5">ما كاين والو فـ الستوك / Stock vide</td></tr>`;
+
+      const logs = Array.isArray(state.logs) ? state.logs.slice(0, 20) : [];
+      historyList.innerHTML = logs.map(l => {
+        const sign = l.action === "in" ? "+" : l.action === "out" ? "-" : "×";
+        return `<div class="log-item"><strong>${esc(l.by || "")}</strong> • ${sign}${esc(l.qty)} <strong>${esc(l.item)}</strong> (${esc(l.category)}) — ${esc(l.at || "")}</div>`;
+      }).join("") || `<div class="log-item">ما كاينة حتى حركة مسجلة دابا.</div>`;
     }
 
     window.stepQty = (enc, delta) => {
@@ -508,7 +527,7 @@
       const qty = numMatch ? parseInt(numMatch[0], 10) : 1;
       let item = clean.replace(/\d+/g, " ").replace(/(دخل|زيد|اضف|جبت|خرج|نقص|بيع|سحب|حذف|مسح|احذف|من|ديال|في|الستوك|كهرباء|ماء|بيديه|سانيتير|بولون|تيرفون|صباغة|عقاقير|كازانوفا|ستار|أيت ملول|ايت ملول|أكادير|اكادير|مسمار|مسامير|ديليا|إيصانص|ايصانص|ايسانص|جنوب|مطار|aéroport|aeroport|sortie|moins|retire|ajout|plus|ajoute|supprime|efface|clous|delia|essence|sud|sanitaire|bidet)/gi, " ").replace(/\s+/g, " ").trim();
       if (isDelete) {
-        const key = makeKey(cat, item);
+        const key = sanitizeKey(cat, item);
         if (item && state.stock[key]) deleteItem(key);
         else statusEl.textContent = `ما لقيتش "${item || "المادة"}" فـ خانة (${cat}).`;
         return;
