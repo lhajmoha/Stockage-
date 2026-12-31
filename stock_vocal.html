@@ -1,0 +1,582 @@
+$html = @'
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DROGUERIE SAFI SUD — Brahim Lhouij</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 20px; }
+    .app { max-width: 1120px; margin: auto; }
+
+    /* البانر الجديد */
+    .hero-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 24px 28px;
+      margin-bottom: 18px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #172554 0%, #0f172a 48%, #052e16 100%);
+      border: 1px solid #334155;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+    }
+    .hero-brand {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    /* اللوجو الكبير DSS + رموز الماء والكهرباء والسانيتير */
+    .logo-suite {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .dss-logo {
+      width: 96px;
+      height: 82px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #f59e0b 0%, #ef4444 52%, #10b981 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 22px rgba(245, 158, 11, 0.35);
+      border: 2px solid rgba(255, 255, 255, 0.25);
+    }
+    .dss-letters {
+      font-family: system-ui, sans-serif;
+      font-size: 30px;
+      font-weight: 950;
+      letter-spacing: 2px;
+      color: #ffffff;
+      line-height: 1;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    }
+    .dss-sub {
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #fef3c7;
+      margin-top: 4px;
+      text-transform: uppercase;
+    }
+    .logo-icons {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .icon-chip {
+      width: 30px;
+      height: 23px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-size: 46px;
+      font-weight: 950;
+      letter-spacing: 2px;
+      line-height: 1.05;
+      background: linear-gradient(90deg, #fbbf24 0%, #fb7185 38%, #38bdf8 72%, #34d399 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 8px 24px rgba(56, 189, 248, 0.14);
+    }
+    .hero-team {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 14px;
+      color: #e2e8f0;
+      text-align: left;
+    }
+    .hero-team .role-label {
+      color: #93c5fd;
+      font-weight: 700;
+    }
+    .hero-team .phone-slot {
+      color: #94a3b8;
+      font-size: 12px;
+    }
+
+    /* الجانب الأيسر: اللوغو المرفق + الشارات */
+    .hero-side {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 12px;
+      margin-right: auto;
+    }
+    .custom-logo-box {
+      width: 118px;
+      height: 118px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #ffffff;
+      border: 2px solid rgba(251, 191, 36, 0.55);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .custom-logo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .hero-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+    .h-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      font-size: 12px;
+      color: #f1f5f9;
+      font-weight: 600;
+    }
+
+    .card { background: #1e293b; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    input, select, button { padding: 9px 12px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 14px; }
+    button { cursor: pointer; background: #2563eb; border: none; font-weight: 600; }
+    button.mic { background: #16a34a; }
+    button.mic.listening { background: #dc2626; }
+    button.ghost { background: #334155; }
+    button.mini { padding: 5px 10px; font-size: 13px; }
+    button.del { background: #b91c1c; }
+    .qty-box { display: inline-flex; align-items: center; gap: 6px; }
+    .qty-input { width: 82px; text-align: center; padding: 6px 8px; }
+    .cat-pill { display: inline-block; padding: 3px 8px; border-radius: 999px; background: #334155; font-size: 12px; color: #f8fafc; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { padding: 10px; border-bottom: 1px solid #334155; text-align: right; vertical-align: middle; }
+    .status { margin-top: 8px; color: #93c5fd; font-size: 13px; min-height: 18px; }
+    .badge-in { color: #4ade80; font-weight: 700; }
+    .badge-out { color: #f87171; font-weight: 700; }
+    .badge-del { color: #fbbf24; font-weight: 700; }
+    .head-flex { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="hero-banner">
+      <div class="hero-brand">
+        <div class="logo-suite" aria-hidden="true">
+          <div class="dss-logo">
+            <span class="dss-letters" dir="ltr">DSS</span>
+            <span class="dss-sub">Safi Sud</span>
+          </div>
+          <div class="logo-icons">
+            <span class="icon-chip" title="الماء">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.4"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+            </span>
+            <span class="icon-chip" title="الكهرباء">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.4"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            </span>
+            <span class="icon-chip" title="Sanitaire">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h16"/><path d="M6 14v3a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3v-3"/><path d="M12 14V7a3 3 0 0 1 5-2"/></svg>
+            </span>
+          </div>
+        </div>
+        <div>
+          <h1 class="hero-title" dir="ltr">DROGUERIE SAFI SUD</h1>
+          <div class="hero-team" dir="ltr">
+            <div><span class="role-label">Directeur :</span> Brahim Lhouij <span class="phone-slot" id="dirPhone"></span></div>
+            <div><span class="role-label">Assistant 1 :</span> Salim <span class="phone-slot" id="salimPhone"></span></div>
+            <div><span class="role-label">Assistant 2 :</span> Simo <span class="phone-slot" id="simoPhone"></span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-side">
+        <div class="custom-logo-box" id="customLogoBox" title="DROGUERIE SAFI SUD">
+          <img src="logo.png" alt="DROGUERIE SAFI SUD Logo" onerror="document.getElementById('customLogoBox').style.display='none';" />
+        </div>
+        <div class="hero-badges">
+          <span class="h-badge">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            الكهرباء
+          </span>
+          <span class="h-badge">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+            الماء
+          </span>
+          <span class="h-badge">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.2"><path d="M4 14h16"/><path d="M6 14v3a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3v-3"/><path d="M12 14V7a3 3 0 0 1 5-2"/></svg>
+            Sanitaire
+          </span>
+          <span class="h-badge">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f472b6" stroke-width="2.2"><path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z"/></svg>
+            العقاقير والصباغة
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <button id="micBtn" class="mic">هضر دابا</button>
+        <select id="langSelect">
+          <option value="ar-MA">العربية (المغرب)</option>
+          <option value="ar-SA">العربية الفصحى</option>
+          <option value="fr-FR">Français</option>
+        </select>
+        <button id="exportCsvBtn" class="ghost">تصدير CSV / Export</button>
+        <button id="clearAllBtn" class="ghost">مسح الكل</button>
+      </div>
+      <div id="status" class="status"></div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <select id="actionInput">
+          <option value="in">دخول (+) / Entrée</option>
+          <option value="out">خروج (-) / Sortie</option>
+        </select>
+        <select id="categoryInput">
+          <option value="الكهرباء | Électricité">الكهرباء | Électricité</option>
+          <option value="الماء | Eau">الماء | Eau</option>
+          <option value="Sanitaire">Sanitaire</option>
+          <option value="البولون والتيرفون | Boulons & Interphone">البولون والتيرفون | Boulons & Interphone</option>
+          <option value="الصباغة | Peinture">الصباغة | Peinture</option>
+          <option value="كازانوفا | Casanova">كازانوفا | Casanova</option>
+          <option value="ستار أيت ملول أكادير | Star Aït Melloul Agadir">ستار أيت ملول أكادير | Star Aït Melloul Agadir</option>
+          <option value="المسمار | Clous">المسمار | Clous</option>
+          <option value="الديليا إيصانص جنوب | Délia Essence Sud">الديليا إيصانص جنوب | Délia Essence Sud</option>
+          <option value="ستوك المطار | Stock Aéroport">ستوك المطار | Stock Aéroport</option>
+        </select>
+        <input id="itemInput" type="text" placeholder="اسم المادة / Article..." />
+        <input id="qtyInput" type="number" min="0" value="1" style="width:90px" />
+        <button id="addBtn">تسجيل / Enregistrer</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="head-flex">
+        <h3>الستوك الحالي — Stock actuel</h3>
+        <select id="filterCategory">
+          <option value="ALL">الكل / Tout</option>
+          <option value="الكهرباء | Électricité">الكهرباء | Électricité</option>
+          <option value="الماء | Eau">الماء | Eau</option>
+          <option value="Sanitaire">Sanitaire</option>
+          <option value="البولون والتيرفون | Boulons & Interphone">البولون والتيرفون | Boulons & Interphone</option>
+          <option value="الصباغة | Peinture">الصباغة | Peinture</option>
+          <option value="كازانوفا | Casanova">كازانوفا | Casanova</option>
+          <option value="ستار أيت ملول أكادير | Star Aït Melloul Agadir">ستار أيت ملول أكادير | Star Aït Melloul Agadir</option>
+          <option value="المسمار | Clous">المسمار | Clous</option>
+          <option value="الديليا إيصانص جنوب | Délia Essence Sud">الديليا إيصانص جنوب | Délia Essence Sud</option>
+          <option value="ستوك المطار | Stock Aéroport">ستوك المطار | Stock Aéroport</option>
+        </select>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>الخانة / Catégorie</th>
+            <th>المادة / Article</th>
+            <th>شحال باقي / Reste</th>
+            <th>آخر تحديث / Maj</th>
+            <th>حذف / Supprimer</th>
+          </tr>
+        </thead>
+        <tbody id="stockBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>سجل العمليات والتاريخ — Historique</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>النوع</th>
+            <th>الخانة</th>
+            <th>المادة</th>
+            <th>الكمية</th>
+            <th>التاريخ والوقت</th>
+            <th>النص المسموع</th>
+          </tr>
+        </thead>
+        <tbody id="logBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const TEAM_PHONES = {
+      director: "",
+      salim: "",
+      simo: ""
+    };
+    if (TEAM_PHONES.director) document.getElementById("dirPhone").textContent = `(${TEAM_PHONES.director})`;
+    if (TEAM_PHONES.salim) document.getElementById("salimPhone").textContent = `(${TEAM_PHONES.salim})`;
+    if (TEAM_PHONES.simo) document.getElementById("simoPhone").textContent = `(${TEAM_PHONES.simo})`;
+
+    const STORAGE_KEY = "vocal_stock_app_v4";
+    const CATEGORIES = [
+      "الكهرباء | Électricité",
+      "الماء | Eau",
+      "Sanitaire",
+      "البولون والتيرفون | Boulons & Interphone",
+      "الصباغة | Peinture",
+      "كازانوفا | Casanova",
+      "ستار أيت ملول أكادير | Star Aït Melloul Agadir",
+      "المسمار | Clous",
+      "الديليا إيصانص جنوب | Délia Essence Sud",
+      "ستوك المطار | Stock Aéroport"
+    ];
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{"stock":{},"logs":[]}');
+
+    const stockBody = document.getElementById("stockBody");
+    const logBody = document.getElementById("logBody");
+    const statusEl = document.getElementById("status");
+    const micBtn = document.getElementById("micBtn");
+    const filterCategory = document.getElementById("filterCategory");
+
+    function nowStr() {
+      return new Date().toLocaleString("fr-MA", { dateStyle: "short", timeStyle: "short" });
+    }
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
+    }
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    function makeKey(category, name) {
+      return `${category}::${name}`;
+    }
+
+    function detectCategory(text, fallback) {
+      const t = (text || "").toLowerCase();
+      if (/(كهرب|كابل|سلك|بريز|ديجونكتور|elect|elec)/.test(t)) return CATEGORIES[0];
+      if (/(ماء|ما|روبيني|تيدو|قادوس|eau|plomb)/.test(t)) return CATEGORIES[1];
+      if (/(بيديه|سانيتير|مغسلة|مرحاض|sanitaire|bidet)/.test(t)) return CATEGORIES[2];
+      if (/(بولون|تيرفون|فيس|بولة|boulon|interphone)/.test(t)) return CATEGORIES[3];
+      if (/(صباغ|دهان|رولو|peinture)/.test(t)) return CATEGORIES[4];
+      if (/(كازانوفا|عقاقير|casanova|drogu)/.test(t)) return CATEGORIES[5];
+      if (/(ستار|أيت ملول|ايت ملول|أكادير|اكادير|star|agadir)/.test(t)) return CATEGORIES[6];
+      if (/(مسمار|مسامير|بوانط|clou|clous)/.test(t)) return CATEGORIES[7];
+      if (/(ديليا|إيصانص|ايصانص|ايسانص|جنوب|delia|essence|sud)/.test(t)) return CATEGORIES[8];
+      if (/(مطار|aéroport|aeroport|airport)/.test(t)) return CATEGORIES[9];
+      return fallback || CATEGORIES[0];
+    }
+
+    function applyMovement(action, category, item, qty, transcript = "") {
+      const name = String(item || "").trim();
+      const cat = CATEGORIES.includes(category) ? category : CATEGORIES[0];
+      const amount = Math.max(0, parseInt(qty, 10) || 0);
+      if (!name) return;
+
+      const key = makeKey(cat, name);
+      const current = state.stock[key]?.qty || 0;
+      let next = current;
+      if (action === "in") next = current + (amount || 1);
+      else if (action === "out") next = Math.max(0, current - (amount || 1));
+
+      state.stock[key] = { category: cat, name, qty: next, updatedAt: nowStr() };
+      state.logs.unshift({ action, category: cat, item: name, qty: amount || 1, at: nowStr(), transcript });
+      save();
+    }
+
+    function setExactQty(key, newQty, transcript = "تعديل مباشر") {
+      const entry = state.stock[key];
+      if (!entry) return;
+      const cleanQty = Math.max(0, parseInt(newQty, 10) || 0);
+      const oldQty = entry.qty;
+      const diff = cleanQty - oldQty;
+      entry.qty = cleanQty;
+      entry.updatedAt = nowStr();
+      state.logs.unshift({
+        action: diff >= 0 ? "in" : "out",
+        category: entry.category,
+        item: entry.name,
+        qty: Math.abs(diff),
+        at: nowStr(),
+        transcript: `${transcript} (${oldQty} → ${cleanQty})`
+      });
+      save();
+    }
+
+    function deleteItem(key) {
+      const entry = state.stock[key];
+      if (!entry) return;
+      delete state.stock[key];
+      state.logs.unshift({
+        action: "del",
+        category: entry.category,
+        item: entry.name,
+        qty: entry.qty,
+        at: nowStr(),
+        transcript: "حذف المادة من الستوك"
+      });
+      save();
+    }
+
+    function render() {
+      const selectedFilter = filterCategory.value;
+      const entries = Object.entries(state.stock)
+        .filter(([, info]) => selectedFilter === "ALL" || info.category === selectedFilter)
+        .sort((a, b) => a[1].category.localeCompare(b[1].category) || a[1].name.localeCompare(b[1].name));
+
+      stockBody.innerHTML = entries.map(([key, info]) => {
+        const enc = encodeURIComponent(key);
+        return `
+          <tr>
+            <td><span class="cat-pill">${esc(info.category)}</span></td>
+            <td><strong>${esc(info.name)}</strong></td>
+            <td>
+              <div class="qty-box">
+                <button class="mini ghost" onclick="stepQty('${enc}', -1)">-</button>
+                <input class="qty-input" type="number" min="0" value="${info.qty}" onchange="manualQty('${enc}', this.value)" />
+                <button class="mini ghost" onclick="stepQty('${enc}', 1)">+</button>
+              </div>
+            </td>
+            <td>${esc(info.updatedAt)}</td>
+            <td><button class="mini del" onclick="removeItem('${enc}')">حذف</button></td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="5">ما كاين والو فـ الستوك / Stock vide</td></tr>`;
+
+      logBody.innerHTML = state.logs.slice(0, 120).map(l => {
+        let label = "دخول +", cls = "badge-in";
+        if (l.action === "out") { label = "خروج -"; cls = "badge-out"; }
+        if (l.action === "del") { label = "محذوف"; cls = "badge-del"; }
+        return `
+          <tr>
+            <td class="${cls}">${label}</td>
+            <td>${esc(l.category || "-")}</td>
+            <td>${esc(l.item)}</td>
+            <td>${l.qty}</td>
+            <td>${esc(l.at)}</td>
+            <td>${esc(l.transcript || "-")}</td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="6">ما كاين حتى سجل</td></tr>`;
+    }
+
+    window.stepQty = (enc, delta) => {
+      const key = decodeURIComponent(enc);
+      const cur = state.stock[key]?.qty || 0;
+      setExactQty(key, cur + delta, delta > 0 ? "زيادة +" : "نقصان -");
+    };
+
+    window.manualQty = (enc, val) => {
+      const key = decodeURIComponent(enc);
+      setExactQty(key, val, "تعديل يدوي");
+    };
+
+    window.removeItem = (enc) => {
+      const key = decodeURIComponent(enc);
+      const name = state.stock[key]?.name || "";
+      deleteItem(key);
+      statusEl.textContent = `تم حذف "${name}" من الستوك.`;
+    };
+
+    function parseVoiceCommand(text) {
+      const clean = text.trim();
+      const lower = clean.toLowerCase();
+      const selectedCat = document.getElementById("categoryInput").value;
+      const cat = detectCategory(clean, selectedCat);
+
+      const isDelete = /(حذف|مسح|احذف|supprime|efface)/.test(lower);
+      const numMatch = clean.match(/\d+/);
+      const qty = numMatch ? parseInt(numMatch[0], 10) : 1;
+
+      let item = clean
+        .replace(/\d+/g, " ")
+        .replace(/(دخل|زيد|اضف|جبت|خرج|نقص|بيع|سحب|حذف|مسح|احذف|من|ديال|في|الستوك|كهرباء|ماء|بيديه|سانيتير|بولون|تيرفون|صباغة|عقاقير|كازانوفا|ستار|أيت ملول|ايت ملول|أكادير|اكادير|مسمار|مسامير|ديليا|إيصانص|ايصانص|ايسانص|جنوب|مطار|aéroport|aeroport|sortie|moins|retire|ajout|plus|ajoute|supprime|efface|clous|delia|essence|sud|sanitaire|bidet)/gi, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      if (isDelete) {
+        const key = makeKey(cat, item);
+        if (item && state.stock[key]) {
+          deleteItem(key);
+          statusEl.textContent = `تم حذف "${item}" من خانة (${cat}).`;
+        } else {
+          statusEl.textContent = `ما لقيتش "${item || "المادة"}" فـ خانة (${cat}).`;
+        }
+        return;
+      }
+
+      const isOut = /(خرج|نقص|بيع|سحب|sortie|moins|retire)/.test(lower);
+      const action = isOut ? "out" : "in";
+      if (!item) item = "مادة عامة";
+      applyMovement(action, cat, item, qty, clean);
+      statusEl.textContent = `تسجل في (${cat}): ${action === "in" ? "+" : "-"}${qty} "${item}"`;
+    }
+
+    document.getElementById("addBtn").addEventListener("click", () => {
+      applyMovement(
+        document.getElementById("actionInput").value,
+        document.getElementById("categoryInput").value,
+        document.getElementById("itemInput").value,
+        document.getElementById("qtyInput").value,
+        "إدخال يدوي"
+      );
+      document.getElementById("itemInput").value = "";
+    });
+
+    filterCategory.addEventListener("change", render);
+
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      const rows = [["النوع", "الخانة", "المادة", "الكمية", "التاريخ", "النص"]];
+      state.logs.forEach(l => rows.push([l.action, l.category || "", l.item, l.qty, l.at, l.transcript]));
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "stock_historique.csv"; a.click(); URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("clearAllBtn").addEventListener("click", () => {
+      if (confirm("واش متأكد بغيتي تمسح الستوك والسجل كامل؟")) {
+        state = { stock: {}, logs: [] };
+        save();
+      }
+    });
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      micBtn.disabled = true;
+      statusEl.textContent = "المتصفح ما كيدعمش التعرف الصوتي؛ استعمل Chrome أو Edge، أو سجّل يدوياً.";
+    } else {
+      const rec = new SpeechRecognition();
+      rec.interimResults = false; rec.maxAlternatives = 1;
+      micBtn.addEventListener("click", () => { rec.lang = document.getElementById("langSelect").value; micBtn.classList.add("listening"); micBtn.textContent = "كيتصنت..."; rec.start(); });
+      rec.onresult = (e) => { parseVoiceCommand(e.results[0][0].transcript); };
+      rec.onerror = (e) => { statusEl.textContent = "خطأ فالميكرو: " + e.error; };
+      rec.onend = () => { micBtn.classList.remove("listening"); micBtn.textContent = "هضر دابا"; };
+    }
+
+    render();
+  </script>
+</body>
+</html>
+'@
+[System.IO.File]::WriteAllText("$env:USERPROFILE\Desktop\stock_vocal.html", $html, [System.Text.UTF8Encoding]::new($false))
+Start-Process "$env:USERPROFILE\Desktop\stock_vocal.html"
