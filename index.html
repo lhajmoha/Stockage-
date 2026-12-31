@@ -7,47 +7,25 @@
   <style>
     * { box-sizing: border-box; }
     html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      max-width: 100%;
-      overflow-x: hidden;
-      background: #0f172a;
-      color: #e2e8f0;
+      margin: 0; padding: 0; width: 100%; max-width: 100%;
+      overflow-x: hidden; background: #0f172a; color: #e2e8f0;
       font-family: system-ui, -apple-system, sans-serif;
     }
     body { padding: 12px; }
     .app { width: 100%; max-width: 1120px; margin: 0 auto; }
 
-    /* شاشة القفل / الكود */
-    .lock-screen {
-      min-height: calc(100vh - 24px);
-      display: grid;
-      place-items: center;
-      padding: 12px;
-    }
+    .lock-screen { min-height: calc(100vh - 24px); display: grid; place-items: center; padding: 12px; }
     .lock-card {
-      width: 100%;
-      max-width: 390px;
+      width: 100%; max-width: 390px;
       background: linear-gradient(160deg, #172554 0%, #1e293b 55%, #052e16 100%);
-      border: 1px solid #334155;
-      border-radius: 18px;
-      padding: 24px 20px;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
-      text-align: center;
+      border: 1px solid #334155; border-radius: 18px; padding: 24px 20px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5); text-align: center;
     }
     .lock-badge {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 66px;
-      height: 58px;
-      border-radius: 14px;
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 66px; height: 58px; border-radius: 14px;
       background: linear-gradient(135deg, #f59e0b 0%, #ef4444 52%, #10b981 100%);
-      color: #fff;
-      font-weight: 950;
-      font-size: 20px;
-      margin-bottom: 12px;
+      color: #fff; font-weight: 950; font-size: 20px; margin-bottom: 12px;
       border: 2px solid rgba(255, 255, 255, 0.25);
     }
     .lock-card h2 { margin: 0 0 6px; font-size: 20px; color: #fff; }
@@ -100,6 +78,13 @@
     .hero-team .role-label { color: #93c5fd; font-weight: 700; }
     .hero-team .phone-slot { color: #94a3b8; font-size: 12px; }
 
+    .live-clock {
+      display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px;
+      border-radius: 10px; background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.4); color: #e0f2fe;
+      font-size: 13px; font-weight: 700; direction: ltr;
+    }
+
     .hero-side { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
     .custom-logo-box {
       width: 92px; height: 92px; border-radius: 14px; overflow: hidden;
@@ -125,6 +110,7 @@
     button.mic { background: #16a34a; }
     button.mic.listening { background: #dc2626; }
     button.ghost { background: #334155; }
+    button.upload { background: #0d9488; }
     button.lock-out { background: #7c2d12; }
     button.mini { padding: 5px 9px; font-size: 13px; }
     button.del { background: #b91c1c; }
@@ -140,10 +126,7 @@
 
     @media (max-width: 640px) {
       body { padding: 10px; }
-      .hero-banner {
-        display: grid; grid-template-columns: 1fr; justify-items: center;
-        text-align: center; padding: 16px 12px;
-      }
+      .hero-banner { display: grid; grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 16px 12px; }
       .hero-brand { flex-direction: column; width: 100%; justify-items: center; text-align: center; }
       .hero-text-wrap { width: 100%; overflow: visible; }
       .hero-title { font-size: 22px; text-align: center; }
@@ -195,6 +178,7 @@
       </div>
 
       <div class="hero-side">
+        <div id="liveClock" class="live-clock">--/--/---- --:--:--</div>
         <div class="custom-logo-box" id="customLogoBox" title="DROGUERIE SAFI SUD">
           <img src="logo.png" alt="DROGUERIE SAFI SUD Logo" onerror="document.getElementById('customLogoBox').style.display='none';" />
         </div>
@@ -215,9 +199,14 @@
           <option value="ar-SA">العربية الفصحى</option>
           <option value="fr-FR">Français</option>
         </select>
-        <button id="exportCsvBtn" class="ghost">تصدير CSV / Export</button>
+        <button id="exportCsvBtn" class="ghost">تصدير CSV</button>
+        <button id="uploadCsvBtn" class="upload">Upload CSV</button>
+        <button id="exportJsonBtn" class="ghost">تصدير JSON</button>
+        <button id="uploadJsonBtn" class="upload">Upload JSON</button>
         <button id="clearHistoryBtn" class="ghost">مسح الهيستوريك</button>
         <button id="lockBtn" class="lock-out">قفل الموقع</button>
+        <input id="csvFileInput" type="file" accept=".csv,text/csv" style="display:none;" />
+        <input id="jsonFileInput" type="file" accept=".json,application/json" style="display:none;" />
       </div>
       <div id="status" class="status"></div>
     </div>
@@ -288,6 +277,14 @@
     const lockForm = document.getElementById("lockForm");
     const codeInput = document.getElementById("codeInput");
     const lockError = document.getElementById("lockError");
+    const liveClockEl = document.getElementById("liveClock");
+
+    function updateLiveClock() {
+      const now = new Date();
+      liveClockEl.textContent = now.toLocaleString("fr-MA", { dateStyle: "short", timeStyle: "medium" });
+    }
+    updateLiveClock();
+    setInterval(updateLiveClock, 1000);
 
     function syncAuthUI() {
       const unlocked = localStorage.getItem(AUTH_KEY) === "1";
@@ -450,15 +447,79 @@
       document.getElementById("itemInput").value = "";
     });
     filterCategory.addEventListener("change", render);
+
+    // تصدير CSV ديال الستوك الحالي
     document.getElementById("exportCsvBtn").addEventListener("click", () => {
-      const rows = [["النوع", "الخانة", "المادة", "الكمية", "التاريخ", "النص"]];
-      state.logs.forEach(l => rows.push([l.action, l.category || "", l.item, l.qty, l.at, l.transcript]));
+      const rows = [["الخانة", "المادة", "الكمية", "آخر تحديث"]];
+      Object.values(state.stock).forEach(info => rows.push([info.category, info.name, info.qty, info.updatedAt || nowStr()]));
       const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
       const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = url; a.download = "stock_historique.csv"; a.click(); URL.revokeObjectURL(url);
+      a.href = url; a.download = "stock_actuel.csv"; a.click(); URL.revokeObjectURL(url);
     });
+
+    // Upload CSV
+    const csvFileInput = document.getElementById("csvFileInput");
+    document.getElementById("uploadCsvBtn").addEventListener("click", () => csvFileInput.click());
+    csvFileInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const text = (await file.text()).replace(/^\uFEFF/, "");
+      const lines = text.split(/\r?\n/).filter(l => l.trim());
+      let imported = 0;
+      lines.forEach((line, idx) => {
+        const cols = line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(c => c.replace(/^"|"$/g, "").replace(/""/g, '"').trim());
+        if (idx === 0 && /الخانة|cat/i.test(cols[0] || "")) return;
+        const cat = CATEGORIES.includes(cols[0]) ? cols[0] : detectCategory(cols[0], CATEGORIES[0]);
+        const name = cols[1] || "";
+        const qty = Math.max(0, parseInt(cols[2], 10) || 0);
+        if (!name) return;
+        const key = makeKey(cat, name);
+        state.stock[key] = { category: cat, name, qty, updatedAt: cols[3] || nowStr() };
+        imported++;
+      });
+      save();
+      statusEl.textContent = `تم استيراد ${imported} مادة من CSV.`;
+      csvFileInput.value = "";
+    });
+
+    // تصدير و Upload JSON
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state.stock, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "stock_actuel.json"; a.click(); URL.revokeObjectURL(url);
+    });
+
+    const jsonFileInput = document.getElementById("jsonFileInput");
+    document.getElementById("uploadJsonBtn").addEventListener("click", () => jsonFileInput.click());
+    jsonFileInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (data && typeof data === "object") {
+          Object.entries(data).forEach(([k, info]) => {
+            if (info && info.name) {
+              const cat = CATEGORIES.includes(info.category) ? info.category : CATEGORIES[0];
+              state.stock[makeKey(cat, info.name)] = {
+                category: cat,
+                name: String(info.name),
+                qty: Math.max(0, parseInt(info.qty, 10) || 0),
+                updatedAt: info.updatedAt || nowStr()
+              };
+            }
+          });
+          save();
+          statusEl.textContent = "تم استيراد الستوك من JSON.";
+        }
+      } catch {
+        statusEl.textContent = "ملف JSON ماشي صالح.";
+      }
+      jsonFileInput.value = "";
+    });
+
     document.getElementById("clearHistoryBtn").addEventListener("click", () => {
       if (confirm("واش متأكد بغيتي تمسح الهيستوريك؟ (الستوك الحالي غادي يبقى)")) {
         state.logs = [];
