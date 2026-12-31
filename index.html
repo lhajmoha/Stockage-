@@ -130,9 +130,10 @@
     .color-legend { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; }
     .legend-chip { padding: 3px 9px; border-radius: 999px; font-weight: 700; border: 1px solid transparent; }
     .cat-pill { display: inline-block; padding: 3px 8px; border-radius: 999px; background: #334155; font-size: 11px; color: #f8fafc; white-space: nowrap; }
+    .who-badge { display: inline-block; padding: 3px 8px; border-radius: 8px; background: #0f172a; border: 1px solid #475569; font-size: 12px; font-weight: 700; color: #93c5fd; }
 
     .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 8px; }
-    table { width: 100%; min-width: 540px; border-collapse: collapse; }
+    table { width: 100%; min-width: 640px; border-collapse: collapse; }
     th, td { padding: 9px 8px; border-bottom: 1px solid #334155; text-align: right; vertical-align: middle; font-size: 13px; }
     .status { margin-top: 8px; color: #93c5fd; font-size: 13px; min-height: 18px; overflow-wrap: anywhere; }
     .head-flex { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
@@ -281,6 +282,7 @@
               <th>الخانة / Catégorie</th>
               <th>المادة / Article</th>
               <th>شحال باقي / Reste</th>
+              <th>آخر إضافة / Dernier ajout</th>
               <th>آخر تحديث / Maj</th>
               <th>حذف / Supprimer</th>
             </tr>
@@ -472,13 +474,27 @@
       if (!name) return;
 
       const key = sanitizeKey(cat, name);
-      const current = state.stock[key]?.qty || 0;
-      const next = action === "in" ? current + (amount || 1) : Math.max(0, current - (amount || 1));
+      const prev = state.stock[key] || {};
+      const current = prev.qty || 0;
+      const usedQty = amount || 1;
+      const next = action === "in" ? current + usedQty : Math.max(0, current - usedQty);
+      const stamp = nowStr();
 
-      state.stock[key] = { category: cat, name, qty: next, by: actor, updatedAt: nowStr() };
-      state.logs.unshift({ action, category: cat, item: name, qty: amount || 1, by: actor, at: nowStr(), transcript });
+      const lastAddedBy = action === "in" ? actor : (prev.lastAddedBy || "—");
+      const lastAddedAt = action === "in" ? stamp : (prev.lastAddedAt || "");
+
+      state.stock[key] = {
+        category: cat,
+        name,
+        qty: next,
+        by: actor,
+        updatedAt: stamp,
+        lastAddedBy,
+        lastAddedAt
+      };
+      state.logs.unshift({ action, category: cat, item: name, qty: usedQty, by: actor, at: stamp, transcript });
       await persistState();
-      statusEl.textContent = `سجل ${actor}: ${action === "in" ? "+" : "-"}${amount || 1} "${name}"`;
+      statusEl.textContent = `سجل ${actor}: ${action === "in" ? "+" : "-"}${usedQty} "${name}"`;
     }
 
     async function setExactQty(key, newQty, transcript = "تعديل مباشر") {
@@ -488,16 +504,21 @@
       const oldQty = entry.qty;
       const diff = cleanQty - oldQty;
       const actor = actorSelect.value;
+      const stamp = nowStr();
       entry.qty = cleanQty;
       entry.by = actor;
-      entry.updatedAt = nowStr();
+      entry.updatedAt = stamp;
+      if (diff > 0) {
+        entry.lastAddedBy = actor;
+        entry.lastAddedAt = stamp;
+      }
       state.logs.unshift({
         action: diff >= 0 ? "in" : "out",
         category: entry.category,
         item: entry.name,
         qty: Math.abs(diff),
         by: actor,
-        at: nowStr(),
+        at: stamp,
         transcript: `${transcript} (${oldQty} → ${cleanQty})`
       });
       await persistState();
@@ -523,6 +544,8 @@
         const enc = encodeURIComponent(key);
         const byTag = info.by ? ` • ${esc(info.by)}` : "";
         const colorClass = qtyColorClass(info.qty);
+        const addedBy = info.lastAddedBy || info.by || "—";
+        const addedAt = info.lastAddedAt ? `<div style="font-size:11px;color:#94a3b8;margin-top:2px;">${esc(info.lastAddedAt)}</div>` : "";
         return `
           <tr>
             <td><span class="cat-pill">${esc(info.category)}</span></td>
@@ -534,11 +557,12 @@
                 <button class="mini ghost" onclick="stepQty('${enc}', 1)">+</button>
               </div>
             </td>
+            <td><span class="who-badge">${esc(addedBy)}</span>${addedAt}</td>
             <td>${esc(info.updatedAt || "")}${byTag}</td>
             <td><button class="mini del" onclick="removeItem('${enc}')">حذف</button></td>
           </tr>
         `;
-      }).join("") || `<tr><td colspan="5">ما كاين والو فـ الستوك / Stock vide</td></tr>`;
+      }).join("") || `<tr><td colspan="6">ما كاين والو فـ الستوك / Stock vide</td></tr>`;
 
       const logs = Array.isArray(state.logs) ? state.logs.slice(0, 20) : [];
       historyList.innerHTML = logs.map(l => {
@@ -585,8 +609,12 @@
     filterCategory.addEventListener("change", render);
 
     document.getElementById("exportCsvBtn").addEventListener("click", () => {
-      const rows = [["الخانة", "المادة", "الكمية", "المسجل", "آخر تحديث"]];
-      Object.values(state.stock).forEach(info => rows.push([info.category, info.name, info.qty, info.by || "", info.updatedAt || nowStr()]));
+      const rows = [["الخانة", "المادة", "الكمية", "آخر إضافة", "تاريخ آخر إضافة", "المسجل", "آخر تحديث"]];
+      Object.values(state.stock).forEach(info => rows.push([
+        info.category, info.name, info.qty,
+        info.lastAddedBy || info.by || "", info.lastAddedAt || "",
+        info.by || "", info.updatedAt || nowStr()
+      ]));
       const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
       const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
