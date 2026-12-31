@@ -191,7 +191,7 @@
     .cat-pill { display: inline-block; padding: 3px 8px; border-radius: 999px; background: #334155; font-size: 11px; color: #f8fafc; white-space: nowrap; }
 
     .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 8px; }
-    table { width: 100%; min-width: 540px; border-collapse: collapse; }
+    table { width: 100%; min-width: 580px; border-collapse: collapse; }
     th, td { padding: 9px 8px; border-bottom: 1px solid #334155; text-align: right; vertical-align: middle; font-size: 13px; }
     .status { margin-top: 8px; color: #93c5fd; font-size: 13px; min-height: 18px; }
     .badge-in { color: #4ade80; font-weight: 700; white-space: nowrap; }
@@ -285,7 +285,7 @@
           <option value="fr-FR">Français</option>
         </select>
         <button id="exportCsvBtn" class="ghost">تصدير CSV / Export</button>
-        <button id="clearAllBtn" class="ghost">مسح الكل</button>
+        <button id="clearHistoryBtn" class="ghost">مسح الهيستوريك</button>
         <button id="lockBtn" class="lock-out">قفل الموقع</button>
       </div>
       <div id="status" class="status"></div>
@@ -360,6 +360,7 @@
               <th>الكمية</th>
               <th>التاريخ والوقت</th>
               <th>النص المسموع</th>
+              <th>حذف</th>
             </tr>
           </thead>
           <tbody id="logBody"></tbody>
@@ -501,7 +502,7 @@
         `;
       }).join("") || `<tr><td colspan="5">ما كاين والو فـ الستوك / Stock vide</td></tr>`;
 
-      logBody.innerHTML = state.logs.slice(0, 120).map(l => {
+      logBody.innerHTML = state.logs.slice(0, 120).map((l, idx) => {
         let label = "دخول +", cls = "badge-in";
         if (l.action === "out") { label = "خروج -"; cls = "badge-out"; }
         if (l.action === "del") { label = "محذوف"; cls = "badge-del"; }
@@ -513,9 +514,10 @@
             <td>${l.qty}</td>
             <td>${esc(l.at)}</td>
             <td>${esc(l.transcript || "-")}</td>
+            <td><button class="mini del" onclick="removeLog(${idx})">حذف</button></td>
           </tr>
         `;
-      }).join("") || `<tr><td colspan="6">ما كاين حتى سجل</td></tr>`;
+      }).join("") || `<tr><td colspan="7">ما كاين حتى سجل</td></tr>`;
     }
 
     window.stepQty = (enc, delta) => setExactQty(decodeURIComponent(enc), (state.stock[decodeURIComponent(enc)]?.qty || 0) + delta, delta > 0 ? "زيادة +" : "نقصان -");
@@ -525,6 +527,12 @@
       const name = state.stock[key]?.name || "";
       deleteItem(key);
       statusEl.textContent = `تم حذف "${name}" من الستوك.`;
+    };
+    window.removeLog = (idx) => {
+      if (idx < 0 || idx >= state.logs.length) return;
+      state.logs.splice(idx, 1);
+      save();
+      statusEl.textContent = "تم حذف هاد السطر من الهيستوريك فقط.";
     };
 
     function parseVoiceCommand(text) {
@@ -561,8 +569,12 @@
       const a = document.createElement("a");
       a.href = url; a.download = "stock_historique.csv"; a.click(); URL.revokeObjectURL(url);
     });
-    document.getElementById("clearAllBtn").addEventListener("click", () => {
-      if (confirm("واش متأكد بغيتي تمسح الستوك والسجل كامل؟")) { state = { stock: {}, logs: [] }; save(); }
+    document.getElementById("clearHistoryBtn").addEventListener("click", () => {
+      if (confirm("واش متأكد بغيتي تمسح غير الهيستوريك؟ (الستوك الحالي غادي يبقى)")) {
+        state.logs = [];
+        save();
+        statusEl.textContent = "تم مسح الهيستوريك فقط، والستوك الحالي باقي محفوظ.";
+      }
     });
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
