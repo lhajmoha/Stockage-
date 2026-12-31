@@ -119,6 +119,7 @@
     button.mic { background: #16a34a; }
     button.mic.listening { background: #dc2626; }
     button.ghost { background: #334155; }
+    button.print-btn { background: #0ea5e9; color: #06131f; font-weight: 800; }
     button.lock-out { background: #7c2d12; }
     button.mini { padding: 5px 9px; font-size: 13px; }
     button.del { background: #b91c1c; }
@@ -131,6 +132,9 @@
     .legend-chip { padding: 3px 9px; border-radius: 999px; font-weight: 700; border: 1px solid transparent; }
     .cat-pill { display: inline-block; padding: 3px 8px; border-radius: 999px; background: #334155; font-size: 11px; color: #f8fafc; white-space: nowrap; }
     .who-badge { display: inline-block; padding: 3px 8px; border-radius: 8px; background: #0f172a; border: 1px solid #475569; font-size: 12px; font-weight: 700; color: #93c5fd; }
+
+    .print-header { display: none; }
+    .print-qty { display: none; font-weight: 900; font-size: 14px; }
 
     .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 8px; }
     table { width: 100%; min-width: 640px; border-collapse: collapse; }
@@ -150,6 +154,28 @@
       .custom-logo-box { width: 78px; height: 78px; }
       .row > input, .row > select, .row > button { flex: 1 1 100%; width: 100%; }
       .head-flex select { width: 100%; }
+    }
+
+    @media print {
+      @page { size: A4 portrait; margin: 10mm; }
+      html, body { background: #fff !important; color: #000 !important; padding: 0 !important; overflow: visible !important; }
+      .lock-screen, .hero-banner, .no-print, .qty-box button, .qty-input, .del-col, .del-btn { display: none !important; }
+      #appRoot { display: block !important; max-width: 100% !important; }
+      .card { background: #fff !important; border: none !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; }
+      .print-header {
+        display: flex !important; justify-content: space-between; align-items: flex-start;
+        border-bottom: 2px solid #111; padding-bottom: 8px; margin-bottom: 10px; color: #000;
+      }
+      .print-header h2 { margin: 0; font-size: 18px; }
+      .print-meta { font-size: 12px; text-align: left; }
+      .print-qty { display: inline-block !important; padding: 2px 8px; border-radius: 6px; border: 1px solid #333; }
+      .print-qty.qty-red { background: #fee2e2 !important; color: #991b1b !important; border-color: #dc2626 !important; }
+      .print-qty.qty-yellow { background: #fef9c3 !important; color: #854d0e !important; border-color: #ca8a04 !important; }
+      .print-qty.qty-green { background: #dcfce7 !important; color: #166534 !important; border-color: #16a34a !important; }
+      .cat-pill, .who-badge { background: #f1f5f9 !important; color: #000 !important; border: 1px solid #cbd5e1 !important; }
+      .table-wrap { overflow: visible !important; }
+      table { min-width: 0 !important; width: 100% !important; border-collapse: collapse !important; }
+      th, td { border: 1px solid #cbd5e1 !important; color: #000 !important; padding: 6px !important; font-size: 11px !important; }
     }
   </style>
 </head>
@@ -206,7 +232,7 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="card no-print">
       <div class="row">
         <button id="micBtn" class="mic">هضر دابا</button>
         <select id="langSelect">
@@ -219,6 +245,7 @@
           <option value="Salim">المسجل: Salim</option>
           <option value="Brahim">المسجل: Brahim</option>
         </select>
+        <button id="printBtn" class="print-btn">طباعة / Imprimer</button>
         <button id="testSyncBtn" class="ghost">فحص السحابة</button>
         <button id="exportCsvBtn" class="ghost">تصدير CSV</button>
         <button id="lockBtn" class="lock-out">قفل الموقع</button>
@@ -226,7 +253,7 @@
       <div id="status" class="status"></div>
     </div>
 
-    <div class="card">
+    <div class="card no-print">
       <div class="row">
         <select id="actionInput">
           <option value="in">دخول (+) / Entrée</option>
@@ -251,14 +278,22 @@
     </div>
 
     <div class="card">
+      <div class="print-header">
+        <div>
+          <h2>DROGUERIE SAFI SUD — بيان الستوك / Commande</h2>
+          <div id="printScope" style="font-size:13px;margin-top:3px;">الجناح: الكل</div>
+        </div>
+        <div class="print-meta" id="printMeta"></div>
+      </div>
+
       <div class="head-flex">
         <h3>الستوك الحالي — Stock actuel</h3>
-        <div class="color-legend">
+        <div class="color-legend no-print">
           <span class="legend-chip qty-red">&lt; 5 حمر</span>
           <span class="legend-chip qty-yellow">5 - 10 صفر</span>
           <span class="legend-chip qty-green">&gt; 10 خضر</span>
         </div>
-        <select id="filterCategory">
+        <select id="filterCategory" class="no-print">
           <option value="ALL">الكل / Tout</option>
           <option value="الكهرباء | Électricité">الكهرباء | Électricité</option>
           <option value="الماء | Eau">الماء | Eau</option>
@@ -281,7 +316,7 @@
               <th>شحال باقي / Reste</th>
               <th>آخر إضافة / Dernier ajout</th>
               <th>آخر تحديث / Maj</th>
-              <th>حذف / Supprimer</th>
+              <th class="del-col">حذف / Supprimer</th>
             </tr>
           </thead>
           <tbody id="stockBody"></tbody>
@@ -436,6 +471,16 @@
       await persistState();
     });
 
+    document.getElementById("printBtn").addEventListener("click", () => {
+      const selected = filterCategory.value;
+      const count = stockBody.querySelectorAll("tr").length;
+      document.getElementById("printScope").textContent =
+        selected === "ALL" ? "الجناح: الكل (جميع الأجنحة)" : `الجناح: ${selected}`;
+      document.getElementById("printMeta").textContent =
+        `${nowStr()} • ${actorSelect.value} • ${count} مواد`;
+      window.print();
+    });
+
     function detectCategory(text, fallback) {
       const t = (text || "").toLowerCase();
       if (/(كهرب|كابل|سلك|بريز|ديجونكتور|elect|elec)/.test(t)) return CATEGORIES[0];
@@ -530,10 +575,11 @@
                 <input class="qty-input ${colorClass}" type="number" min="0" value="${info.qty}" onchange="manualQty('${enc}', this.value)" />
                 <button class="mini ghost" onclick="stepQty('${enc}', 1)">+</button>
               </div>
+              <span class="print-qty ${colorClass}">${info.qty}</span>
             </td>
             <td><span class="who-badge">${esc(addedBy)}</span>${addedAt}</td>
             <td>${esc(info.updatedAt || "")}${byTag}</td>
-            <td><button class="mini del" onclick="removeItem('${enc}')">حذف</button></td>
+            <td class="del-col"><button class="mini del del-btn" onclick="removeItem('${enc}')">حذف</button></td>
           </tr>
         `;
       }).join("") || `<tr><td colspan="6">ما كاين والو فـ الستوك / Stock vide</td></tr>`;
