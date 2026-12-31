@@ -133,8 +133,29 @@
     .cat-pill { display: inline-block; padding: 3px 8px; border-radius: 999px; background: #334155; font-size: 11px; color: #f8fafc; white-space: nowrap; }
     .who-badge { display: inline-block; padding: 3px 8px; border-radius: 8px; background: #0f172a; border: 1px solid #475569; font-size: 12px; font-weight: 700; color: #93c5fd; }
 
-    .print-header { display: none; }
     .print-qty { display: none; font-weight: 900; font-size: 14px; }
+    #printPagesContainer { display: none; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78);
+      display: none; align-items: center; justify-content: center; padding: 14px; z-index: 999;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 540px; max-height: 88vh; overflow-y: auto;
+      background: #1e293b; border: 1px solid #475569; border-radius: 14px; padding: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .modal-head h3 { margin: 0; font-size: 17px; }
+    .page-checks { display: flex; flex-direction: column; gap: 7px; margin: 12px 0; }
+    .page-check-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 9px 11px; border-radius: 9px; background: #0f172a; border: 1px solid #334155; cursor: pointer;
+    }
+    .page-check-left { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 700; }
+    .page-check-item input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: #0ea5e9; }
+    .modal-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 14px; }
 
     .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 8px; }
     table { width: 100%; min-width: 640px; border-collapse: collapse; }
@@ -159,23 +180,24 @@
     @media print {
       @page { size: A4 portrait; margin: 10mm; }
       html, body { background: #fff !important; color: #000 !important; padding: 0 !important; overflow: visible !important; }
-      .lock-screen, .hero-banner, .no-print, .qty-box button, .qty-input, .del-col, .del-btn { display: none !important; }
+      .lock-screen, .hero-banner, .no-print, .modal-backdrop, #mainStockCard { display: none !important; }
       #appRoot { display: block !important; max-width: 100% !important; }
-      .card { background: #fff !important; border: none !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; }
+      #printPagesContainer { display: block !important; width: 100% !important; }
+      .print-page { page-break-after: always; break-after: page; }
+      .print-page:last-child { page-break-after: auto; break-after: auto; }
       .print-header {
-        display: flex !important; justify-content: space-between; align-items: flex-start;
+        display: flex; justify-content: space-between; align-items: flex-start;
         border-bottom: 2px solid #111; padding-bottom: 8px; margin-bottom: 10px; color: #000;
       }
-      .print-header h2 { margin: 0; font-size: 18px; }
-      .print-meta { font-size: 12px; text-align: left; }
-      .print-qty { display: inline-block !important; padding: 2px 8px; border-radius: 6px; border: 1px solid #333; }
+      .print-header h2 { margin: 0; font-size: 17px; }
+      .print-meta { font-size: 11px; text-align: left; }
+      .print-qty { display: inline-block !important; padding: 2px 8px; border-radius: 6px; border: 1px solid #333; font-weight: 900; }
       .print-qty.qty-red { background: #fee2e2 !important; color: #991b1b !important; border-color: #dc2626 !important; }
       .print-qty.qty-yellow { background: #fef9c3 !important; color: #854d0e !important; border-color: #ca8a04 !important; }
       .print-qty.qty-green { background: #dcfce7 !important; color: #166534 !important; border-color: #16a34a !important; }
       .cat-pill, .who-badge { background: #f1f5f9 !important; color: #000 !important; border: 1px solid #cbd5e1 !important; }
-      .table-wrap { overflow: visible !important; }
       table { min-width: 0 !important; width: 100% !important; border-collapse: collapse !important; }
-      th, td { border: 1px solid #cbd5e1 !important; color: #000 !important; padding: 6px !important; font-size: 11px !important; }
+      th, td { border: 1px solid #cbd5e1 !important; color: #000 !important; padding: 6px !important; font-size: 11px !important; text-align: right; }
     }
   </style>
 </head>
@@ -245,7 +267,7 @@
           <option value="Salim">المسجل: Salim</option>
           <option value="Brahim">المسجل: Brahim</option>
         </select>
-        <button id="printBtn" class="print-btn">طباعة / Imprimer</button>
+        <button id="openPrintModalBtn" class="print-btn">طباعة الصفحات / Imprimer</button>
         <button id="testSyncBtn" class="ghost">فحص السحابة</button>
         <button id="exportCsvBtn" class="ghost">تصدير CSV</button>
         <button id="lockBtn" class="lock-out">قفل الموقع</button>
@@ -277,23 +299,15 @@
       </div>
     </div>
 
-    <div class="card">
-      <div class="print-header">
-        <div>
-          <h2>DROGUERIE SAFI SUD — بيان الستوك / Commande</h2>
-          <div id="printScope" style="font-size:13px;margin-top:3px;">الجناح: الكل</div>
-        </div>
-        <div class="print-meta" id="printMeta"></div>
-      </div>
-
+    <div class="card" id="mainStockCard">
       <div class="head-flex">
         <h3>الستوك الحالي — Stock actuel</h3>
-        <div class="color-legend no-print">
+        <div class="color-legend">
           <span class="legend-chip qty-red">&lt; 5 حمر</span>
           <span class="legend-chip qty-yellow">5 - 10 صفر</span>
           <span class="legend-chip qty-green">&gt; 10 خضر</span>
         </div>
-        <select id="filterCategory" class="no-print">
+        <select id="filterCategory">
           <option value="ALL">الكل / Tout</option>
           <option value="الكهرباء | Électricité">الكهرباء | Électricité</option>
           <option value="الماء | Eau">الماء | Eau</option>
@@ -316,11 +330,32 @@
               <th>شحال باقي / Reste</th>
               <th>آخر إضافة / Dernier ajout</th>
               <th>آخر تحديث / Maj</th>
-              <th class="del-col">حذف / Supprimer</th>
+              <th>حذف / Supprimer</th>
             </tr>
           </thead>
           <tbody id="stockBody"></tbody>
         </table>
+      </div>
+    </div>
+
+    <div id="printPagesContainer"></div>
+  </div>
+
+  <div id="printModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="printModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="printModalTitle">اختار الصفحة اللي بغيتي تطبع</h3>
+        <button id="closePrintModalBtn" class="mini ghost">إغلاق</button>
+      </div>
+      <div class="row">
+        <button id="selectAllPagesBtn" class="mini ghost">تحديد الكل</button>
+        <button id="clearAllPagesBtn" class="mini ghost">إلغاء الكل</button>
+        <button id="selectCurrentPageBtn" class="mini ghost">الجناح الحالي فقط</button>
+      </div>
+      <div id="pageChecksList" class="page-checks"></div>
+      <div class="modal-actions">
+        <button id="cancelPrintBtn" class="ghost">إلغاء</button>
+        <button id="confirmPrintBtn" class="print-btn">اطبع الصفحات المختارة</button>
       </div>
     </div>
   </div>
@@ -348,10 +383,16 @@
     const DB_PATH = "droguerie_safi_sud/main_stock";
 
     const CATEGORIES = [
-      "الكهرباء | Électricité", "الماء | Eau", "Sanitaire",
-      "البولون والتيرفون | Boulons & Interphone", "الصباغة | Peinture",
-      "كازانوفا | Casanova", "ستار أيت ملول أكادير | Star Aït Melloul Agadir",
-      "المسمار | Clous", "الديليا إيصانص جنوب | Délia Essence Sud", "ستوك المطار | Stock Aéroport"
+      "الكهرباء | Électricité",
+      "الماء | Eau",
+      "Sanitaire",
+      "ستار أيت ملول أكادير | Star Aït Melloul Agadir",
+      "البولون والتيرفون | Boulons & Interphone",
+      "الصباغة | Peinture",
+      "كازانوفا | Casanova",
+      "المسمار | Clous",
+      "الديليا إيصانص جنوب | Délia Essence Sud",
+      "ستوك المطار | Stock Aéroport"
     ];
 
     const lockScreen = document.getElementById("lockScreen");
@@ -366,6 +407,9 @@
     const filterCategory = document.getElementById("filterCategory");
     const actorSelect = document.getElementById("actorSelect");
     const micBtn = document.getElementById("micBtn");
+    const printModal = document.getElementById("printModal");
+    const pageChecksList = document.getElementById("pageChecksList");
+    const printPagesContainer = document.getElementById("printPagesContainer");
 
     function updateLiveClock() {
       liveClockEl.textContent = new Date().toLocaleString("fr-MA", { dateStyle: "short", timeStyle: "medium" });
@@ -412,11 +456,7 @@
     }
 
     onValue(connectedRef, (snap) => {
-      if (snap.val() === true) {
-        setSyncState(true, "متصل ومباشر");
-      } else {
-        setSyncState(false, "غير متصل");
-      }
+      setSyncState(snap.val() === true, snap.val() === true ? "متصل ومباشر" : "غير متصل");
     });
 
     onValue(stockRef, (snap) => {
@@ -471,14 +511,103 @@
       await persistState();
     });
 
-    document.getElementById("printBtn").addEventListener("click", () => {
-      const selected = filterCategory.value;
-      const count = stockBody.querySelectorAll("tr").length;
-      document.getElementById("printScope").textContent =
-        selected === "ALL" ? "الجناح: الكل (جميع الأجنحة)" : `الجناح: ${selected}`;
-      document.getElementById("printMeta").textContent =
-        `${nowStr()} • ${actorSelect.value} • ${count} مواد`;
-      window.print();
+    function getCategoryItems(cat) {
+      return Object.entries(state.stock || {})
+        .filter(([, info]) => info && info.category === cat)
+        .sort((a, b) => String(a[1].name).localeCompare(String(b[1].name)));
+    }
+
+    function openPrintModal() {
+      const currentCat = filterCategory.value;
+      pageChecksList.innerHTML = CATEGORIES.map((cat, idx) => {
+        const count = getCategoryItems(cat).length;
+        const checked = currentCat === "ALL" ? true : (currentCat === cat);
+        return `
+          <label class="page-check-item">
+            <span class="page-check-left">
+              <input type="checkbox" class="print-cat-cb" value="${esc(cat)}" ${checked ? "checked" : ""} />
+              <span>صفحة ${idx + 1}: ${esc(cat)}</span>
+            </span>
+            <span class="cat-pill">${count} مواد</span>
+          </label>
+        `;
+      }).join("");
+      printModal.classList.add("open");
+    }
+
+    function closePrintModal() {
+      printModal.classList.remove("open");
+    }
+
+    document.getElementById("openPrintModalBtn").addEventListener("click", openPrintModal);
+    document.getElementById("closePrintModalBtn").addEventListener("click", closePrintModal);
+    document.getElementById("cancelPrintBtn").addEventListener("click", closePrintModal);
+    printModal.addEventListener("click", (e) => { if (e.target === printModal) closePrintModal(); });
+
+    document.getElementById("selectAllPagesBtn").addEventListener("click", () => {
+      pageChecksList.querySelectorAll(".print-cat-cb").forEach(cb => { cb.checked = true; });
+    });
+    document.getElementById("clearAllPagesBtn").addEventListener("click", () => {
+      pageChecksList.querySelectorAll(".print-cat-cb").forEach(cb => { cb.checked = false; });
+    });
+    document.getElementById("selectCurrentPageBtn").addEventListener("click", () => {
+      const currentCat = filterCategory.value;
+      pageChecksList.querySelectorAll(".print-cat-cb").forEach(cb => {
+        cb.checked = currentCat === "ALL" ? cb.value === CATEGORIES[0] : cb.value === currentCat;
+      });
+    });
+
+    document.getElementById("confirmPrintBtn").addEventListener("click", () => {
+      const selectedCats = Array.from(pageChecksList.querySelectorAll(".print-cat-cb:checked")).map(cb => cb.value);
+      if (!selectedCats.length) {
+        alert("اختار على الأقل صفحة وحدة باش تطبعها.");
+        return;
+      }
+
+      const stamp = nowStr();
+      const actor = actorSelect.value;
+      printPagesContainer.innerHTML = selectedCats.map((cat, pageIndex) => {
+        const items = getCategoryItems(cat);
+        const rowsHtml = items.map(([, info]) => {
+          const colorClass = qtyColorClass(info.qty);
+          const addedBy = info.lastAddedBy || info.by || "—";
+          const addedAt = info.lastAddedAt ? ` (${esc(info.lastAddedAt)})` : "";
+          return `
+            <tr>
+              <td><strong>${esc(info.name)}</strong></td>
+              <td><span class="print-qty ${colorClass}">${info.qty}</span></td>
+              <td>${esc(addedBy)}${addedAt}</td>
+              <td>${esc(info.updatedAt || "")}</td>
+            </tr>
+          `;
+        }).join("") || `<tr><td colspan="4">ما كاين والو فـ هاد الجناح.</td></tr>`;
+
+        return `
+          <section class="print-page">
+            <div class="print-header">
+              <div>
+                <h2>DROGUERIE SAFI SUD — ${esc(cat)}</h2>
+                <div style="font-size:12px;margin-top:3px;">صفحة ${pageIndex + 1} من ${selectedCats.length} • ${items.length} مواد</div>
+              </div>
+              <div class="print-meta">${stamp}<br/>المسجل: ${esc(actor)}</div>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>المادة / Article</th>
+                  <th>العدد / Reste</th>
+                  <th>آخر إضافة</th>
+                  <th>آخر تحديث</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </section>
+        `;
+      }).join("");
+
+      closePrintModal();
+      setTimeout(() => window.print(), 120);
     });
 
     function detectCategory(text, fallback) {
@@ -486,10 +615,10 @@
       if (/(كهرب|كابل|سلك|بريز|ديجونكتور|elect|elec)/.test(t)) return CATEGORIES[0];
       if (/(ماء|ما|روبيني|تيدو|قادوس|eau|plomb)/.test(t)) return CATEGORIES[1];
       if (/(بيديه|سانيتير|مغسلة|مرحاض|sanitaire|bidet)/.test(t)) return CATEGORIES[2];
-      if (/(بولون|تيرفون|فيس|بولة|boulon|interphone)/.test(t)) return CATEGORIES[3];
-      if (/(صباغ|دهان|رولو|peinture)/.test(t)) return CATEGORIES[4];
-      if (/(كازانوفا|عقاقير|casanova|drogu)/.test(t)) return CATEGORIES[5];
-      if (/(ستار|أيت ملول|ايت ملول|أكادير|اكادير|star|agadir)/.test(t)) return CATEGORIES[6];
+      if (/(ستار|أيت ملول|ايت ملول|أكادير|اكادير|star|agadir)/.test(t)) return CATEGORIES[3];
+      if (/(بولون|تيرفون|فيس|بولة|boulon|interphone)/.test(t)) return CATEGORIES[4];
+      if (/(صباغ|دهان|رولو|peinture)/.test(t)) return CATEGORIES[5];
+      if (/(كازانوفا|عقاقير|casanova|drogu)/.test(t)) return CATEGORIES[6];
       if (/(مسمار|مسامير|بوانط|clou|clous)/.test(t)) return CATEGORIES[7];
       if (/(ديليا|إيصانص|ايصانص|ايسانص|جنوب|delia|essence|sud)/.test(t)) return CATEGORIES[8];
       if (/(مطار|aéroport|aeroport|airport)/.test(t)) return CATEGORIES[9];
@@ -514,13 +643,7 @@
       const lastAddedAt = action === "in" ? stamp : (prev.lastAddedAt || "");
 
       state.stock[key] = {
-        category: cat,
-        name,
-        qty: next,
-        by: actor,
-        updatedAt: stamp,
-        lastAddedBy,
-        lastAddedAt
+        category: cat, name, qty: next, by: actor, updatedAt: stamp, lastAddedBy, lastAddedAt
       };
       await persistState();
       statusEl.textContent = `سجل ${actor}: ${action === "in" ? "+" : "-"}${usedQty} "${name}"`;
@@ -575,11 +698,10 @@
                 <input class="qty-input ${colorClass}" type="number" min="0" value="${info.qty}" onchange="manualQty('${enc}', this.value)" />
                 <button class="mini ghost" onclick="stepQty('${enc}', 1)">+</button>
               </div>
-              <span class="print-qty ${colorClass}">${info.qty}</span>
             </td>
             <td><span class="who-badge">${esc(addedBy)}</span>${addedAt}</td>
             <td>${esc(info.updatedAt || "")}${byTag}</td>
-            <td class="del-col"><button class="mini del del-btn" onclick="removeItem('${enc}')">حذف</button></td>
+            <td><button class="mini del" onclick="removeItem('${enc}')">حذف</button></td>
           </tr>
         `;
       }).join("") || `<tr><td colspan="6">ما كاين والو فـ الستوك / Stock vide</td></tr>`;
