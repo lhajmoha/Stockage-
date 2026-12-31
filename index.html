@@ -120,7 +120,24 @@
     button.mini { padding: 5px 9px; font-size: 13px; }
     button.del { background: #b91c1c; }
     .qty-box { display: inline-flex; align-items: center; gap: 5px; }
-    .qty-input { width: 64px; text-align: center; padding: 6px; }
+    .qty-input { width: 68px; text-align: center; padding: 6px; font-weight: 800; }
+    .qty-red {
+      background: rgba(220, 38, 38, 0.24) !important;
+      border-color: #ef4444 !important;
+      color: #fca5a5 !important;
+    }
+    .qty-yellow {
+      background: rgba(234, 179, 8, 0.22) !important;
+      border-color: #eab308 !important;
+      color: #fde047 !important;
+    }
+    .qty-green {
+      background: rgba(22, 163, 74, 0.24) !important;
+      border-color: #22c55e !important;
+      color: #86efac !important;
+    }
+    .color-legend { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; }
+    .legend-chip { padding: 3px 9px; border-radius: 999px; font-weight: 700; border: 1px solid transparent; }
     .cat-pill { display: inline-block; padding: 3px 8px; border-radius: 999px; background: #334155; font-size: 11px; color: #f8fafc; white-space: nowrap; }
 
     .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 8px; }
@@ -249,6 +266,11 @@
     <div class="card">
       <div class="head-flex">
         <h3>الستوك الحالي — Stock actuel</h3>
+        <div class="color-legend">
+          <span class="legend-chip qty-red">&lt; 5 حمر</span>
+          <span class="legend-chip qty-yellow">5 - 10 صفر</span>
+          <span class="legend-chip qty-green">&gt; 10 خضر</span>
+        </div>
         <select id="filterCategory">
           <option value="ALL">الكل / Tout</option>
           <option value="الكهرباء | Électricité">الكهرباء | Électricité</option>
@@ -393,6 +415,12 @@
     function sanitizeKey(category, name) {
       return encodeURIComponent(`${category}__${name}`).replace(/\./g, "%2E");
     }
+    function qtyColorClass(qty) {
+      const n = Number(qty) || 0;
+      if (n < 5) return "qty-red";
+      if (n <= 10) return "qty-yellow";
+      return "qty-green";
+    }
 
     async function persistState() {
       localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(state));
@@ -487,6 +515,7 @@
       stockBody.innerHTML = entries.map(([key, info]) => {
         const enc = encodeURIComponent(key);
         const byTag = info.by ? ` • ${esc(info.by)}` : "";
+        const colorClass = qtyColorClass(info.qty);
         return `
           <tr>
             <td><span class="cat-pill">${esc(info.category)}</span></td>
@@ -494,7 +523,7 @@
             <td>
               <div class="qty-box">
                 <button class="mini ghost" onclick="stepQty('${enc}', -1)">-</button>
-                <input class="qty-input" type="number" min="0" value="${info.qty}" onchange="manualQty('${enc}', this.value)" />
+                <input class="qty-input ${colorClass}" type="number" min="0" value="${info.qty}" onchange="manualQty('${enc}', this.value)" />
                 <button class="mini ghost" onclick="stepQty('${enc}', 1)">+</button>
               </div>
             </td>
