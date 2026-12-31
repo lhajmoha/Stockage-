@@ -84,6 +84,12 @@
       border: 1px solid rgba(56, 189, 248, 0.4); color: #e0f2fe;
       font-size: 13px; font-weight: 700; direction: ltr;
     }
+    .sync-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+      border-radius: 999px; font-size: 12px; font-weight: 700;
+      background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(52, 211, 153, 0.45);
+      color: #6ee7b7;
+    }
 
     .hero-side { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
     .custom-logo-box {
@@ -110,7 +116,6 @@
     button.mic { background: #16a34a; }
     button.mic.listening { background: #dc2626; }
     button.ghost { background: #334155; }
-    button.upload { background: #0d9488; }
     button.lock-out { background: #7c2d12; }
     button.mini { padding: 5px 9px; font-size: 13px; }
     button.del { background: #b91c1c; }
@@ -179,6 +184,7 @@
 
       <div class="hero-side">
         <div id="liveClock" class="live-clock">--/--/---- --:--:--</div>
+        <div id="syncPill" class="sync-pill">Firebase Sync</div>
         <div class="custom-logo-box" id="customLogoBox" title="DROGUERIE SAFI SUD">
           <img src="logo.png" alt="DROGUERIE SAFI SUD Logo" onerror="document.getElementById('customLogoBox').style.display='none';" />
         </div>
@@ -199,14 +205,14 @@
           <option value="ar-SA">العربية الفصحى</option>
           <option value="fr-FR">Français</option>
         </select>
+        <select id="actorSelect" title="شكون كيسجل">
+          <option value="Simo">المسجل: Simo</option>
+          <option value="Salim">المسجل: Salim</option>
+          <option value="Brahim">المسجل: Brahim</option>
+        </select>
         <button id="exportCsvBtn" class="ghost">تصدير CSV</button>
-        <button id="uploadCsvBtn" class="upload">Upload CSV</button>
-        <button id="exportJsonBtn" class="ghost">تصدير JSON</button>
-        <button id="uploadJsonBtn" class="upload">Upload JSON</button>
         <button id="clearHistoryBtn" class="ghost">مسح الهيستوريك</button>
         <button id="lockBtn" class="lock-out">قفل الموقع</button>
-        <input id="csvFileInput" type="file" accept=".csv,text/csv" style="display:none;" />
-        <input id="jsonFileInput" type="file" accept=".json,application/json" style="display:none;" />
       </div>
       <div id="status" class="status"></div>
     </div>
@@ -269,19 +275,49 @@
     </div>
   </div>
 
-  <script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, doc, setDoc, onSnapshot, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBQzhB9wC0fCvheDTAuz1sjZtN2YUNY6zM",
+      authDomain: "stok-84fa0.firebaseapp.com",
+      projectId: "stok-84fa0",
+      storageBucket: "stok-84fa0.firebasestorage.app",
+      messagingSenderId: "712449027534",
+      appId: "1:712449027534:web:ee0d5cca9505ce7d9f4f9f",
+      measurementId: "G-9BWMXH2YLS"
+    };
+
     const ACCESS_CODE = "8080@";
     const AUTH_KEY = "dss_stock_auth_v1";
+    const LOCAL_CACHE_KEY = "vocal_stock_app_v4";
+    const DOC_REF_PATH = ["droguerie_safi_sud", "main_stock"];
+
+    const CATEGORIES = [
+      "الكهرباء | Électricité", "الماء | Eau", "Sanitaire",
+      "البولون والتيرفون | Boulons & Interphone", "الصباغة | Peinture",
+      "كازانوفا | Casanova", "ستار أيت ملول أكادير | Star Aït Melloul Agadir",
+      "المسمار | Clous", "الديليا إيصانص جنوب | Délia Essence Sud", "ستوك المطار | Stock Aéroport"
+    ];
+
     const lockScreen = document.getElementById("lockScreen");
     const appRoot = document.getElementById("appRoot");
     const lockForm = document.getElementById("lockForm");
     const codeInput = document.getElementById("codeInput");
     const lockError = document.getElementById("lockError");
     const liveClockEl = document.getElementById("liveClock");
+    const syncPill = document.getElementById("syncPill");
+    const statusEl = document.getElementById("status");
+    const stockBody = document.getElementById("stockBody");
+    const filterCategory = document.getElementById("filterCategory");
+    const actorSelect = document.getElementById("actorSelect");
+    const micBtn = document.getElementById("micBtn");
 
     function updateLiveClock() {
-      const now = new Date();
-      liveClockEl.textContent = now.toLocaleString("fr-MA", { dateStyle: "short", timeStyle: "medium" });
+      liveClockEl.textContent = new Date().toLocaleString("fr-MA", { dateStyle: "short", timeStyle: "medium" });
     }
     updateLiveClock();
     setInterval(updateLiveClock, 1000);
@@ -309,35 +345,55 @@
       syncAuthUI();
       codeInput.focus();
     });
-
     syncAuthUI();
 
-    const TEAM_PHONES = { director: "", salim: "", simo: "" };
-    if (TEAM_PHONES.director) document.getElementById("dirPhone").textContent = `(${TEAM_PHONES.director})`;
-    if (TEAM_PHONES.salim) document.getElementById("salimPhone").textContent = `(${TEAM_PHONES.salim})`;
-    if (TEAM_PHONES.simo) document.getElementById("simoPhone").textContent = `(${TEAM_PHONES.simo})`;
-
-    const STORAGE_KEY = "vocal_stock_app_v4";
-    const CATEGORIES = [
-      "الكهرباء | Électricité", "الماء | Eau", "Sanitaire",
-      "البولون والتيرفون | Boulons & Interphone", "الصباغة | Peinture",
-      "كازانوفا | Casanova", "ستار أيت ملول أكادير | Star Aït Melloul Agadir",
-      "المسمار | Clous", "الديليا إيصانص جنوب | Délia Essence Sud", "ستوك المطار | Stock Aéroport"
-    ];
-
-    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{"stock":{},"logs":[]}');
-    if (!Array.isArray(state.logs)) state.logs = [];
+    let state = JSON.parse(localStorage.getItem(LOCAL_CACHE_KEY) || '{"stock":{},"logs":[]}');
     if (!state.stock || typeof state.stock !== "object") state.stock = {};
+    if (!Array.isArray(state.logs)) state.logs = [];
 
-    const stockBody = document.getElementById("stockBody");
-    const statusEl = document.getElementById("status");
-    const micBtn = document.getElementById("micBtn");
-    const filterCategory = document.getElementById("filterCategory");
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const stockDocRef = doc(db, DOC_REF_PATH[0], DOC_REF_PATH[1]);
 
-    function nowStr() { return new Date().toLocaleString("fr-MA", { dateStyle: "short", timeStyle: "short" }); }
-    function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); render(); }
-    function esc(s) { return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])); }
-    function makeKey(category, name) { return `${category}::${name}`; }
+    onSnapshot(stockDocRef, (snap) => {
+      if (snap.exists()) {
+        const remote = snap.data() || {};
+        state.stock = remote.stock && typeof remote.stock === "object" ? remote.stock : {};
+        state.logs = Array.isArray(remote.logs) ? remote.logs : [];
+        localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(state));
+        render();
+        syncPill.textContent = "متصل ومباشر";
+      } else {
+        syncPill.textContent = "جاهز للتسجيل";
+      }
+    }, (err) => {
+      syncPill.textContent = "خطأ اتصال";
+      statusEl.textContent = "Firestore error: " + (err?.code || err?.message || "تحقق من Firestore Database و Rules");
+    });
+
+    function nowStr() {
+      return new Date().toLocaleString("fr-MA", { dateStyle: "short", timeStyle: "short" });
+    }
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+    function makeKey(category, name) {
+      return `${category}::${name}`;
+    }
+
+    async function persistState() {
+      localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(state));
+      render();
+      try {
+        await setDoc(stockDocRef, {
+          stock: state.stock,
+          logs: state.logs.slice(0, 120),
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+      } catch (err) {
+        statusEl.textContent = "ما قدرش يحفظ فـ Firebase: " + (err?.code || err?.message || "تحقق من Rules");
+      }
+    }
 
     function detectCategory(text, fallback) {
       const t = (text || "").toLowerCase();
@@ -354,37 +410,59 @@
       return fallback || CATEGORIES[0];
     }
 
-    function applyMovement(action, category, item, qty, transcript = "") {
+    async function applyMovement(action, category, item, qty, transcript = "") {
       const name = String(item || "").trim();
       const cat = CATEGORIES.includes(category) ? category : CATEGORIES[0];
       const amount = Math.max(0, parseInt(qty, 10) || 0);
+      const actor = actorSelect.value;
       if (!name) return;
+
       const key = makeKey(cat, name);
       const current = state.stock[key]?.qty || 0;
       const next = action === "in" ? current + (amount || 1) : Math.max(0, current - (amount || 1));
-      state.stock[key] = { category: cat, name, qty: next, updatedAt: nowStr() };
-      state.logs.unshift({ action, category: cat, item: name, qty: amount || 1, at: nowStr(), transcript });
-      save();
+
+      state.stock[key] = {
+        category: cat,
+        name,
+        qty: next,
+        by: actor,
+        updatedAt: nowStr()
+      };
+      state.logs.unshift({ action, category: cat, item: name, qty: amount || 1, by: actor, at: nowStr(), transcript });
+      await persistState();
+      statusEl.textContent = `سجل ${actor}: ${action === "in" ? "+" : "-"}${amount || 1} "${name}"`;
     }
 
-    function setExactQty(key, newQty, transcript = "تعديل مباشر") {
+    async function setExactQty(key, newQty, transcript = "تعديل مباشر") {
       const entry = state.stock[key];
       if (!entry) return;
       const cleanQty = Math.max(0, parseInt(newQty, 10) || 0);
       const oldQty = entry.qty;
       const diff = cleanQty - oldQty;
+      const actor = actorSelect.value;
       entry.qty = cleanQty;
+      entry.by = actor;
       entry.updatedAt = nowStr();
-      state.logs.unshift({ action: diff >= 0 ? "in" : "out", category: entry.category, item: entry.name, qty: Math.abs(diff), at: nowStr(), transcript: `${transcript} (${oldQty} → ${cleanQty})` });
-      save();
+      state.logs.unshift({
+        action: diff >= 0 ? "in" : "out",
+        category: entry.category,
+        item: entry.name,
+        qty: Math.abs(diff),
+        by: actor,
+        at: nowStr(),
+        transcript: `${transcript} (${oldQty} → ${cleanQty})`
+      });
+      await persistState();
     }
 
-    function deleteItem(key) {
+    async function deleteItem(key) {
       const entry = state.stock[key];
       if (!entry) return;
+      const actor = actorSelect.value;
       delete state.stock[key];
-      state.logs.unshift({ action: "del", category: entry.category, item: entry.name, qty: entry.qty, at: nowStr(), transcript: "حذف المادة من الستوك" });
-      save();
+      state.logs.unshift({ action: "del", category: entry.category, item: entry.name, qty: entry.qty, by: actor, at: nowStr(), transcript: "حذف من الستوك" });
+      await persistState();
+      statusEl.textContent = `حذف ${actor} "${entry.name}".`;
     }
 
     function render() {
@@ -395,6 +473,7 @@
 
       stockBody.innerHTML = entries.map(([key, info]) => {
         const enc = encodeURIComponent(key);
+        const byTag = info.by ? ` • ${esc(info.by)}` : "";
         return `
           <tr>
             <td><span class="cat-pill">${esc(info.category)}</span></td>
@@ -406,21 +485,19 @@
                 <button class="mini ghost" onclick="stepQty('${enc}', 1)">+</button>
               </div>
             </td>
-            <td>${esc(info.updatedAt)}</td>
+            <td>${esc(info.updatedAt)}${byTag}</td>
             <td><button class="mini del" onclick="removeItem('${enc}')">حذف</button></td>
           </tr>
         `;
       }).join("") || `<tr><td colspan="5">ما كاين والو فـ الستوك / Stock vide</td></tr>`;
     }
 
-    window.stepQty = (enc, delta) => setExactQty(decodeURIComponent(enc), (state.stock[decodeURIComponent(enc)]?.qty || 0) + delta, delta > 0 ? "زيادة +" : "نقصان -");
-    window.manualQty = (enc, val) => setExactQty(decodeURIComponent(enc), val, "تعديل يدوي");
-    window.removeItem = (enc) => {
+    window.stepQty = (enc, delta) => {
       const key = decodeURIComponent(enc);
-      const name = state.stock[key]?.name || "";
-      deleteItem(key);
-      statusEl.textContent = `تم حذف "${name}" من الستوك.`;
+      setExactQty(key, (state.stock[key]?.qty || 0) + delta, delta > 0 ? "زيادة +" : "نقصان -");
     };
+    window.manualQty = (enc, val) => setExactQty(decodeURIComponent(enc), val, "تعديل يدوي");
+    window.removeItem = (enc) => deleteItem(decodeURIComponent(enc));
 
     function parseVoiceCommand(text) {
       const clean = text.trim();
@@ -432,26 +509,29 @@
       let item = clean.replace(/\d+/g, " ").replace(/(دخل|زيد|اضف|جبت|خرج|نقص|بيع|سحب|حذف|مسح|احذف|من|ديال|في|الستوك|كهرباء|ماء|بيديه|سانيتير|بولون|تيرفون|صباغة|عقاقير|كازانوفا|ستار|أيت ملول|ايت ملول|أكادير|اكادير|مسمار|مسامير|ديليا|إيصانص|ايصانص|ايسانص|جنوب|مطار|aéroport|aeroport|sortie|moins|retire|ajout|plus|ajoute|supprime|efface|clous|delia|essence|sud|sanitaire|bidet)/gi, " ").replace(/\s+/g, " ").trim();
       if (isDelete) {
         const key = makeKey(cat, item);
-        if (item && state.stock[key]) { deleteItem(key); statusEl.textContent = `تم حذف "${item}" من خانة (${cat}).`; }
-        else { statusEl.textContent = `ما لقيتش "${item || "المادة"}" فـ خانة (${cat}).`; }
+        if (item && state.stock[key]) deleteItem(key);
+        else statusEl.textContent = `ما لقيتش "${item || "المادة"}" فـ خانة (${cat}).`;
         return;
       }
       const action = /(خرج|نقص|بيع|سحب|sortie|moins|retire)/.test(lower) ? "out" : "in";
-      if (!item) item = "مادة عامة";
-      applyMovement(action, cat, item, qty, clean);
-      statusEl.textContent = `تسجل في (${cat}): ${action === "in" ? "+" : "-"}${qty} "${item}"`;
+      applyMovement(action, cat, item || "مادة عامة", qty, clean);
     }
 
     document.getElementById("addBtn").addEventListener("click", () => {
-      applyMovement(document.getElementById("actionInput").value, document.getElementById("categoryInput").value, document.getElementById("itemInput").value, document.getElementById("qtyInput").value, "إدخال يدوي");
+      applyMovement(
+        document.getElementById("actionInput").value,
+        document.getElementById("categoryInput").value,
+        document.getElementById("itemInput").value,
+        document.getElementById("qtyInput").value,
+        "إدخال يدوي"
+      );
       document.getElementById("itemInput").value = "";
     });
     filterCategory.addEventListener("change", render);
 
-    // تصدير CSV ديال الستوك الحالي
     document.getElementById("exportCsvBtn").addEventListener("click", () => {
-      const rows = [["الخانة", "المادة", "الكمية", "آخر تحديث"]];
-      Object.values(state.stock).forEach(info => rows.push([info.category, info.name, info.qty, info.updatedAt || nowStr()]));
+      const rows = [["الخانة", "المادة", "الكمية", "المسجل", "آخر تحديث"]];
+      Object.values(state.stock).forEach(info => rows.push([info.category, info.name, info.qty, info.by || "", info.updatedAt || nowStr()]));
       const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
       const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
@@ -459,71 +539,10 @@
       a.href = url; a.download = "stock_actuel.csv"; a.click(); URL.revokeObjectURL(url);
     });
 
-    // Upload CSV
-    const csvFileInput = document.getElementById("csvFileInput");
-    document.getElementById("uploadCsvBtn").addEventListener("click", () => csvFileInput.click());
-    csvFileInput.addEventListener("change", async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const text = (await file.text()).replace(/^\uFEFF/, "");
-      const lines = text.split(/\r?\n/).filter(l => l.trim());
-      let imported = 0;
-      lines.forEach((line, idx) => {
-        const cols = line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(c => c.replace(/^"|"$/g, "").replace(/""/g, '"').trim());
-        if (idx === 0 && /الخانة|cat/i.test(cols[0] || "")) return;
-        const cat = CATEGORIES.includes(cols[0]) ? cols[0] : detectCategory(cols[0], CATEGORIES[0]);
-        const name = cols[1] || "";
-        const qty = Math.max(0, parseInt(cols[2], 10) || 0);
-        if (!name) return;
-        const key = makeKey(cat, name);
-        state.stock[key] = { category: cat, name, qty, updatedAt: cols[3] || nowStr() };
-        imported++;
-      });
-      save();
-      statusEl.textContent = `تم استيراد ${imported} مادة من CSV.`;
-      csvFileInput.value = "";
-    });
-
-    // تصدير و Upload JSON
-    document.getElementById("exportJsonBtn").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(state.stock, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url; a.download = "stock_actuel.json"; a.click(); URL.revokeObjectURL(url);
-    });
-
-    const jsonFileInput = document.getElementById("jsonFileInput");
-    document.getElementById("uploadJsonBtn").addEventListener("click", () => jsonFileInput.click());
-    jsonFileInput.addEventListener("change", async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      try {
-        const data = JSON.parse(await file.text());
-        if (data && typeof data === "object") {
-          Object.entries(data).forEach(([k, info]) => {
-            if (info && info.name) {
-              const cat = CATEGORIES.includes(info.category) ? info.category : CATEGORIES[0];
-              state.stock[makeKey(cat, info.name)] = {
-                category: cat,
-                name: String(info.name),
-                qty: Math.max(0, parseInt(info.qty, 10) || 0),
-                updatedAt: info.updatedAt || nowStr()
-              };
-            }
-          });
-          save();
-          statusEl.textContent = "تم استيراد الستوك من JSON.";
-        }
-      } catch {
-        statusEl.textContent = "ملف JSON ماشي صالح.";
-      }
-      jsonFileInput.value = "";
-    });
-
-    document.getElementById("clearHistoryBtn").addEventListener("click", () => {
+    document.getElementById("clearHistoryBtn").addEventListener("click", async () => {
       if (confirm("واش متأكد بغيتي تمسح الهيستوريك؟ (الستوك الحالي غادي يبقى)")) {
         state.logs = [];
-        save();
+        await persistState();
         statusEl.textContent = "تم مسح الهيستوريك، والستوك الحالي باقي محفوظ.";
       }
     });
@@ -531,7 +550,6 @@
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
       micBtn.disabled = true;
-      statusEl.textContent = "المتصفح ما كيدعمش التعرف الصوتي؛ استعمل Chrome أو Edge، أو سجّل يدوياً.";
     } else {
       const rec = new SpeechRecognition();
       rec.interimResults = false; rec.maxAlternatives = 1;
@@ -540,6 +558,7 @@
       rec.onerror = (e) => { statusEl.textContent = "خطأ فالميكرو: " + e.error; };
       rec.onend = () => { micBtn.classList.remove("listening"); micBtn.textContent = "هضر دابا"; };
     }
+
     render();
   </script>
 </body>
