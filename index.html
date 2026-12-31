@@ -137,8 +137,6 @@
     th, td { padding: 9px 8px; border-bottom: 1px solid #334155; text-align: right; vertical-align: middle; font-size: 13px; }
     .status { margin-top: 8px; color: #93c5fd; font-size: 13px; min-height: 18px; overflow-wrap: anywhere; }
     .head-flex { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
-    .log-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
-    .log-item { padding: 8px 10px; border-radius: 8px; background: #0f172a; border: 1px solid #334155; font-size: 12px; color: #cbd5e1; }
 
     @media (max-width: 640px) {
       body { padding: 10px; }
@@ -223,7 +221,6 @@
         </select>
         <button id="testSyncBtn" class="ghost">فحص السحابة</button>
         <button id="exportCsvBtn" class="ghost">تصدير CSV</button>
-        <button id="clearHistoryBtn" class="ghost">مسح الهيستوريك</button>
         <button id="lockBtn" class="lock-out">قفل الموقع</button>
       </div>
       <div id="status" class="status"></div>
@@ -291,11 +288,6 @@
         </table>
       </div>
     </div>
-
-    <div class="card">
-      <h3>آخر الحركات — Historique</h3>
-      <div id="historyList" class="log-list"></div>
-    </div>
   </div>
 
   <script type="module">
@@ -317,7 +309,7 @@
 
     const ACCESS_CODE = "8080@";
     const AUTH_KEY = "dss_stock_auth_v1";
-    const LOCAL_CACHE_KEY = "vocal_stock_app_rtdb_v2";
+    const LOCAL_CACHE_KEY = "vocal_stock_app_rtdb_v3";
     const DB_PATH = "droguerie_safi_sud/main_stock";
 
     const CATEGORIES = [
@@ -336,7 +328,6 @@
     const syncPill = document.getElementById("syncPill");
     const statusEl = document.getElementById("status");
     const stockBody = document.getElementById("stockBody");
-    const historyList = document.getElementById("historyList");
     const filterCategory = document.getElementById("filterCategory");
     const actorSelect = document.getElementById("actorSelect");
     const micBtn = document.getElementById("micBtn");
@@ -372,9 +363,8 @@
     });
     syncAuthUI();
 
-    let state = JSON.parse(localStorage.getItem(LOCAL_CACHE_KEY) || '{"stock":{},"logs":[]}');
+    let state = JSON.parse(localStorage.getItem(LOCAL_CACHE_KEY) || '{"stock":{}}');
     if (!state.stock || typeof state.stock !== "object") state.stock = {};
-    if (!Array.isArray(state.logs)) state.logs = [];
 
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
@@ -398,10 +388,6 @@
       if (snap.exists()) {
         const remote = snap.val() || {};
         state.stock = remote.stock && typeof remote.stock === "object" ? remote.stock : {};
-        const rawLogs = remote.logs;
-        state.logs = Array.isArray(rawLogs)
-          ? rawLogs
-          : (rawLogs && typeof rawLogs === "object" ? Object.values(rawLogs) : []);
         localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(state));
         render();
         setSyncState(true, "متصل ومباشر");
@@ -436,7 +422,6 @@
       try {
         await set(stockRef, {
           stock: state.stock,
-          logs: state.logs.slice(0, 120),
           updatedAt: rtdbServerTimestamp()
         });
         statusEl.textContent = "تم الحفظ والمزامنة في RTDB.";
@@ -466,7 +451,7 @@
       return fallback || CATEGORIES[0];
     }
 
-    async function applyMovement(action, category, item, qty, transcript = "") {
+    async function applyMovement(action, category, item, qty) {
       const name = String(item || "").trim();
       const cat = CATEGORIES.includes(category) ? category : CATEGORIES[0];
       const amount = Math.max(0, parseInt(qty, 10) || 0);
@@ -492,12 +477,11 @@
         lastAddedBy,
         lastAddedAt
       };
-      state.logs.unshift({ action, category: cat, item: name, qty: usedQty, by: actor, at: stamp, transcript });
       await persistState();
       statusEl.textContent = `سجل ${actor}: ${action === "in" ? "+" : "-"}${usedQty} "${name}"`;
     }
 
-    async function setExactQty(key, newQty, transcript = "تعديل مباشر") {
+    async function setExactQty(key, newQty) {
       const entry = state.stock[key];
       if (!entry) return;
       const cleanQty = Math.max(0, parseInt(newQty, 10) || 0);
@@ -512,15 +496,6 @@
         entry.lastAddedBy = actor;
         entry.lastAddedAt = stamp;
       }
-      state.logs.unshift({
-        action: diff >= 0 ? "in" : "out",
-        category: entry.category,
-        item: entry.name,
-        qty: Math.abs(diff),
-        by: actor,
-        at: stamp,
-        transcript: `${transcript} (${oldQty} → ${cleanQty})`
-      });
       await persistState();
     }
 
@@ -529,7 +504,6 @@
       if (!entry) return;
       const actor = actorSelect.value;
       delete state.stock[key];
-      state.logs.unshift({ action: "del", category: entry.category, item: entry.name, qty: entry.qty, by: actor, at: nowStr(), transcript: "حذف من الستوك" });
       await persistState();
       statusEl.textContent = `حذف ${actor} "${entry.name}".`;
     }
@@ -563,19 +537,13 @@
           </tr>
         `;
       }).join("") || `<tr><td colspan="6">ما كاين والو فـ الستوك / Stock vide</td></tr>`;
-
-      const logs = Array.isArray(state.logs) ? state.logs.slice(0, 20) : [];
-      historyList.innerHTML = logs.map(l => {
-        const sign = l.action === "in" ? "+" : l.action === "out" ? "-" : "×";
-        return `<div class="log-item"><strong>${esc(l.by || "")}</strong> • ${sign}${esc(l.qty)} <strong>${esc(l.item)}</strong> (${esc(l.category)}) — ${esc(l.at || "")}</div>`;
-      }).join("") || `<div class="log-item">ما كاينة حتى حركة مسجلة دابا.</div>`;
     }
 
     window.stepQty = (enc, delta) => {
       const key = decodeURIComponent(enc);
-      setExactQty(key, (state.stock[key]?.qty || 0) + delta, delta > 0 ? "زيادة +" : "نقصان -");
+      setExactQty(key, (state.stock[key]?.qty || 0) + delta);
     };
-    window.manualQty = (enc, val) => setExactQty(decodeURIComponent(enc), val, "تعديل يدوي");
+    window.manualQty = (enc, val) => setExactQty(decodeURIComponent(enc), val);
     window.removeItem = (enc) => deleteItem(decodeURIComponent(enc));
 
     function parseVoiceCommand(text) {
@@ -593,7 +561,7 @@
         return;
       }
       const action = /(خرج|نقص|بيع|سحب|sortie|moins|retire)/.test(lower) ? "out" : "in";
-      applyMovement(action, cat, item || "مادة عامة", qty, clean);
+      applyMovement(action, cat, item || "مادة عامة", qty);
     }
 
     document.getElementById("addBtn").addEventListener("click", () => {
@@ -601,8 +569,7 @@
         document.getElementById("actionInput").value,
         document.getElementById("categoryInput").value,
         document.getElementById("itemInput").value,
-        document.getElementById("qtyInput").value,
-        "إدخال يدوي"
+        document.getElementById("qtyInput").value
       );
       document.getElementById("itemInput").value = "";
     });
@@ -620,14 +587,6 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url; a.download = "stock_actuel.csv"; a.click(); URL.revokeObjectURL(url);
-    });
-
-    document.getElementById("clearHistoryBtn").addEventListener("click", async () => {
-      if (confirm("واش متأكد بغيتي تمسح الهيستوريك؟ (الستوك الحالي غادي يبقى)")) {
-        state.logs = [];
-        await persistState();
-        statusEl.textContent = "تم مسح الهيستوريك، والستوك الحالي باقي محفوظ.";
-      }
     });
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
